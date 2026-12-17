@@ -34,7 +34,15 @@ n127.0.0.1:5432
 
 type On = Parameters<TestBody>[1]
 
-const world = (on: On, startNow: string, language = 'Pt-br', stored: Record<string, unknown> = {}) => {
+type Platform = 'macos' | 'linux' | 'wsl'
+
+const world = (
+  on: On,
+  startNow: string,
+  language = 'Pt-br',
+  stored: Record<string, unknown> = {},
+  platform: Platform = 'macos',
+) => {
   const runs: string[] = []
   const clock = mock.clock(on)
   mock.store(on, stored)
@@ -54,7 +62,7 @@ const world = (on: On, startNow: string, language = 'Pt-br', stored: Record<stri
   on('ui.toast', () => ({ value: undefined }))
   on('session.id', () => ({ value: 'sess-a' }))
   on('session.cwd', () => ({ value: '/x' }))
-  on('session.info', () => ({ value: { transcriptPath: '', scratchpadDir: '/tmp/s' } }))
+  on('session.info', () => ({ value: { transcriptPath: '', scratchpadDir: '/tmp/s', platform } }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('process.run', (_, e) => {
     const line = e.argv.join(' ')
@@ -130,6 +138,21 @@ test('open and copy use the local address', async ($, on) => {
   expect(copied).toEqual(['localhost:8123'])
   await ui.unmount()
 })
+
+for (const [platform, opener] of [
+  ['linux', 'xdg-open'],
+  ['wsl', 'explorer.exe'],
+] as const) {
+  test(`open uses ${opener} on ${platform}`, async ($, on) => {
+    const { clock, runs } = world(on, START, 'Pt-br', {}, platform)
+    await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+    await clock.settle()
+    const ui = await $.ui.mount(PANE)
+    await ui.press({ key: 'open python3:8123@102' })
+    expect(runs.some(line => line.endsWith(`sh ${opener} http://localhost:8123`))).toBe(true)
+    await ui.unmount()
+  })
+}
 
 const BAND = {
   plugin: 'stovecheck',

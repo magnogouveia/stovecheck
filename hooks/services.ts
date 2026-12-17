@@ -17,7 +17,7 @@ export type Details = { cwd?: string; session?: string }
 
 const SHELL = /^-?(\S*\/)?(zsh|bash|sh|dash|fish)( |$)/
 const CLAUDE = /^(\S*\/)?claude( |$)/
-const HIDDEN = /^(\/System\/|\/usr\/libexec\/|\/usr\/sbin\/|\/Library\/|\/Applications\/)|\.app\/Contents\//
+const HIDDEN = /^(\/System\/|(\/usr)?\/lib\/systemd\/|\/usr\/libexec\/|\/usr\/sbin\/|\/Library\/|\/Applications\/)|\.app\/Contents\//
 const RUNTIME = /^(\S*\/)?(node|yarn|npm|pnpm|bun|ruby|bundle|tailwindcss|esbuild)( |$)/
 const NOT_WEB = new Set([
   'postgres', 'redis', 'mysql', 'mongodb', 'memcached', 'sidekiq', 'solid queue', 'css watch', 'js watch',

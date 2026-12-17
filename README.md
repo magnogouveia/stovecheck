@@ -29,7 +29,7 @@ From a shell:
 claude plugin install stovecheck --marketplace magnogouveia/stovecheck
 ```
 
-Requires macOS and Claude Code 2.1.287 or later.
+Requires macOS, Linux or WSL, and Claude Code 2.1.287 or later. On Linux and WSL it also needs `ps` (procps) and either `ss` (iproute2) or `lsof`. Support for Linux and WSL is new and not fully tested yet. Windows without WSL is not supported.
 
 ## What it does
 
@@ -74,10 +74,10 @@ With `last`, `position` counts at the start only while no mode has been used yet
 
 Stovecheck runs local commands with your user's permissions. It makes no network requests of its own. The list that `/stovecheck` prints stays in the local transcript and is marked as display only, so it is left out of requests to the model. The exception: if you run the command while Claude is working, Claude Code may keep that text in its requests.
 
-- **Every 5 seconds, and after each Bash call:** `lsof` and `ps`, to list listening ports and processes. For each new service it also reads the working folder and one environment variable, `CLAUDE_CODE_SESSION_ID`. Other variables are discarded by the shell command before the mod sees them. This goes on while the panel is hidden, but not in `claude -p`.
+- **Every 5 seconds, and after each Bash call:** `lsof` (`ss` on Linux, when installed) and `ps`, to list listening ports and processes. For each new service it also reads the working folder and one environment variable, `CLAUDE_CODE_SESSION_ID`. Other variables are discarded by the shell command before the mod sees them. This goes on while the panel is hidden, but not in `claude -p`.
 - **About every 15 seconds, and on every scan during a `docker` command and for 60 seconds after it:** `docker ps` and `docker inspect`, when Docker is installed and running.
 - **Bash calls of the session:** the mod keeps the last 50 commands in memory, to know how to start a service again. They are not written to disk.
-- **Only when you press a button:** `open`, `kill` (SIGTERM, or SIGINT for Postgres, never SIGKILL), `docker stop` (Docker itself forces the container to end if it does not stop in time), `docker start`, or the service's original command through `nohup`.
+- **Only when you press a button:** `open` (`xdg-open` on Linux, `explorer.exe` on WSL), `kill` (SIGTERM, or SIGINT for Postgres, never SIGKILL), `docker stop` (Docker itself forces the container to end if it does not stop in time), `docker start`, or the service's original command through `nohup`.
 
 Before it stops a process, the mod checks that the process ID still belongs to the same process. Before it repeats a command that does more than one thing, it shows the command and asks. A leading `cd FOLDER &&`, a redirection to a file and a final `&` do not count as another thing.
 
@@ -91,7 +91,7 @@ It stores on disk, in the mod's own store: the services you follow, nicknames, t
 - A service that goes down less than 30 seconds after it started leaves the list, with no red dot and no `▶`.
 - A container counts as the session's when it starts while a command that mentions `docker` or `podman` runs in that session, or within 60 seconds after it, even if something else started it.
 - Workers without a port are recognised by name: Sidekiq, Solid Queue, and CSS or JavaScript watchers.
-- Shells, macOS processes and most programs inside an `.app` are not listed, even when they listen on a port.
+- Shells, system processes and most programs inside an `.app` are not listed, even when they listen on a port.
 
 ## Troubleshooting
 

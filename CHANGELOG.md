@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- Linux and WSL support, not fully tested yet.
+
 ### Changed
 
 - The panel, the band and the list that `/stovecheck` prints show an icon in place of the kind of service, such as 🐍 for Python. A kind without an icon still shows its name.

@@ -18,5 +18,5 @@ labels: bug
 
 - Stovecheck:
 - Claude Code (`claude --version`):
-- macOS:
+- Operating system and terminal:
 - Docker in use: yes / no

@@ -32,14 +32,35 @@ const DOCKER_EVERY = 3
 const DOCKER_GRACE_MS = 60_000
 const EMPTY: View = { mine: [], others: [], available: [] }
 
-const SNAPSHOT = `export LC_ALL=C
+const SNAPSHOT = `export LC_ALL=C PATH="/bin:/usr/bin:/sbin:/usr/sbin:$PATH"
 echo "@self $PPID"
 echo @lsof
-/usr/sbin/lsof -nP -iTCP -sTCP:LISTEN -Fpcn 2>/dev/null
+if [ -d /proc/self ] && command -v ss >/dev/null; then
+  ss -Hltnp 2>/dev/null | awk '{
+    at = $4
+    while (match($0, /pid=[0-9]+/)) {
+      print "p" substr($0, RSTART + 4, RLENGTH - 4)
+      print "n" at
+      $0 = substr($0, RSTART + RLENGTH)
+    }
+  }'
+else
+  lsof -nP -iTCP -sTCP:LISTEN -Fpcn 2>/dev/null
+fi
 echo @ps
-/bin/ps -axww -o pid=,ppid=,lstart=,etime=,command=`
+ps axww -o pid= -o ppid= -o lstart= -o etime= -o command=`
 
 const DETAILS = `export LC_ALL=C
+if [ -d /proc/self ]; then
+  echo @cwd
+  for p in "$@"; do echo "p$p"; echo "n$(readlink "/proc/$p/cwd" 2>/dev/null)"; done
+  echo @env
+  for p in "$@"; do
+    v=$({ tr '\\0' '\\n' <"/proc/$p/environ"; } 2>/dev/null | grep -m1 -E '^CLAUDE_CODE_SESSION_ID=[0-9a-fA-F-]+$')
+    if [ -n "$v" ]; then echo "$p $v"; fi
+  done
+  exit 0
+fi
 echo @cwd
 /usr/sbin/lsof -a -d cwd -Fn -p "$(IFS=,; echo "$*")" 2>/dev/null
 echo @env
@@ -290,6 +311,20 @@ const where = (t: Texts, one: Service): string => {
   return `:${one.port}${one.extraPorts ? ` +${one.extraPorts}` : ''}`
 }
 
+const OPEN = `command -v "$1" >/dev/null || exit 1
+nohup "$1" "$2" >/dev/null 2>&1 </dev/null &`
+
+const openInBrowser = async ($: EngineInterface, one: Service): Promise<void> => {
+  const url = `http://${address(one)}`
+  const { platform } = await $.session.info()
+  const isLinux = platform === 'linux' || platform === 'wsl'
+  const opener = platform === 'wsl' ? 'explorer.exe' : 'xdg-open'
+  const { exitCode } = await $.process.run(
+    isLinux ? ['/bin/sh', '-c', OPEN, 'sh', opener, url] : ['/usr/bin/open', url],
+  )
+  if (exitCode !== 0) $.ui.toast((await readTexts($)).notOpened(address(one)))
+}
+
 const stop = async ($: EngineInterface, id: string): Promise<void> => {
   const t = await readTexts($)
   await update($, stopping, () => '')
@@ -319,8 +354,12 @@ const stop = async ($: EngineInterface, id: string): Promise<void> => {
   await scan($)
 }
 
-const START = `set -m
-cd "$1" || exit 1
+const START = `cd "$1" || exit 1
+if [ -d /proc/self ] && command -v setsid >/dev/null; then
+  setsid nohup "$2" -c "$3" >"$4" 2>&1 </dev/null &
+  exit 0
+fi
+set -m
 /usr/bin/nohup "$2" -c "$3" >"$4" 2>&1 </dev/null &`
 
 const start = async ($: EngineInterface, id: string): Promise<void> => {
@@ -339,7 +378,7 @@ const start = async ($: EngineInterface, id: string): Promise<void> => {
     )
     scans = 0
   } else if (one.launch) {
-    const shell = (await $.env.get('SHELL')) || '/bin/zsh'
+    const shell = (await $.env.get('SHELL')) || '/bin/sh'
     const { command, cwd } = one.launch
     await $.process.run(['/bin/sh', '-c', START, 'sh', cwd, shell, command, log], {
       env: { CLAUDE_CODE_SESSION_ID: await $.session.id() },
@@ -520,7 +559,7 @@ export const register: Register = (on, options) => {
         actions.push({
           key: `open ${one.id}`,
           icon: 'open',
-          onPress: () => $.process.run(['/usr/bin/open', `http://${address(one)}`]),
+          onPress: () => openInBrowser($, one),
         })
       }
       if (one.port !== null) {
