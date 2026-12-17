@@ -258,3 +258,44 @@ test('▶ shows the command and asks first when it does more than one thing', as
   expect(await ui.find({ key: 'start python3:8123@102' })).toBeDefined()
   await ui.unmount()
 })
+
+test('▶ does not claim a service that another command had started', async ($, on) => {
+  const { clock, setSnapshot } = world(on, START)
+  const two = launched('python3 -m http.server 8123')
+    .replace('@ps', 'p112\ncnode\nn127.0.0.1:4000\n@ps')
+    .concat(`111 100 ${START} 05:00 /bin/zsh -c source x && eval 'node app.js' < /dev/null && pwd -P >| /tmp/d-cwd\n112 111 ${START} 04:59 node app.js\n`)
+  setSnapshot(two)
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await clock.settle()
+  const ui = await $.ui.mount(PANE)
+  expect(await ui.find({ key: 'stop node:4000@112' })).toBeDefined()
+  setSnapshot(DOWN)
+  await clock.advance(5000)
+  await ui.press({ key: 'start python3:8123@102' })
+
+  setSnapshot(DOWN.replace('@ps', 'p400\ncnode\nn127.0.0.1:4000\n@ps') + `400 1 ${START} 00:02 node other.js\n`)
+  await clock.advance(5000)
+  expect(await ui.find({ key: 'stop node:4000@400' })).toBeUndefined()
+  await ui.unmount()
+})
+
+test('a session without a person at the prompt is not scanned', async ($, on) => {
+  const { clock, runs } = world(on, START)
+  await $.session.start({ cwd: '/', surface: null, isInteractive: false })
+  await clock.advance(20_000)
+  expect(runs).toEqual([])
+})
+
+test('the list that /stovecheck prints is for display only', async ($, on) => {
+  const { clock } = world(on, START)
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await clock.settle()
+  const answer = await $.command.run({
+    command: 'stovecheck',
+    args: '',
+    origin: { kind: 'composer' },
+    presentation: { isFullscreen: true, columns: 120 },
+  })
+  expect(answer.text).toMatch(/python3/)
+  expect(answer.isTextDisplayOnly).toBe(true)
+})

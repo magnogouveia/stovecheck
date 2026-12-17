@@ -146,8 +146,12 @@ const scanOnce = async ($: EngineInterface): Promise<void> => {
   const claims: string[] = []
   const before = await read($, view)
   const processes = buildServices(candidates, about)
+  const waiting = before.mine.filter(one => waits.some(wait => wait.key === one.key))
+  const commands = new Set(waiting.flatMap(one => one.launch?.command ?? []))
   const expected = new Set(
-    waits.length ? before.mine.filter(one => !one.isUp).map(one => one.key) : [],
+    before.mine
+      .filter(one => !one.isUp && (waiting.includes(one) || commands.has(one.launch?.command ?? '')))
+      .map(one => one.key),
   )
   for (const [at, one] of candidates.entries()) {
     const isExpected = expected.has(processes[at]?.key ?? '')
@@ -413,10 +417,12 @@ export const register: Register = (on, options) => {
       description: t.command,
       argumentHint: `[${Object.values(t.modes).join('|')}]`,
     })
-    void scan($)
-    $.clock.every(SCAN_MS, () => void scan($))
     isInteractive = e.isInteractive
-    if (isInteractive) void showMode($, parseMode(await $.store.get('mode')))
+    if (isInteractive) {
+      void scan($)
+      $.clock.every(SCAN_MS, () => void scan($))
+      void showMode($, parseMode(await $.store.get('mode')))
+    }
 
     return next(e)
   })
@@ -428,7 +434,10 @@ export const register: Register = (on, options) => {
     const { mine, others } = await read($, view)
     const list = (all: Service[]) => all.map(one => describeService(t, one)).join('\n') || t.none
 
-    return { text: `${t.mine}\n${list(mine)}\n\n${t.others}\n${list(others)}` }
+    return {
+      text: `${t.mine}\n${list(mine)}\n\n${t.others}\n${list(others)}`,
+      isTextDisplayOnly: true,
+    }
   })
 
   on('tool.call', { tool: 'Bash' }, async ($, e, next) => {
@@ -444,7 +453,7 @@ export const register: Register = (on, options) => {
     } finally {
       shellCall.to = (await $.clock.now()) + (e.run_in_background ? BACKGROUND_MS : 0)
       if (call) call.to = (await $.clock.now()) + DOCKER_GRACE_MS
-      void scan($)
+      if (isInteractive) void scan($)
     }
   })
 
