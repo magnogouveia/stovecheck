@@ -1,0 +1,14 @@
+{
+  "name": "stovecheck",
+  "description": "Stovecheck, a Claude Code mod that shows what your session left running.",
+  "owner": {
+    "name": "Magno Gouveia"
+  },
+  "plugins": [
+    {
+      "name": "stovecheck",
+      "source": "./",
+      "description": "See what your session left on: a side panel with the dev servers, databases, workers and Docker containers it started, with ports, status, start and stop."
+    }
+  ]
+}

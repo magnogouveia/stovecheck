@@ -1,0 +1,38 @@
+{
+  "name": "stovecheck",
+  "displayName": "Stovecheck",
+  "version": "0.1.0",
+  "description": "See what your session left on: a side panel with the dev servers, databases, workers and Docker containers it started, with ports, status, start and stop.",
+  "author": {
+    "name": "Magno Gouveia",
+    "url": "https://github.com/magnogouveia"
+  },
+  "homepage": "https://github.com/magnogouveia/stovecheck",
+  "repository": "https://github.com/magnogouveia/stovecheck",
+  "license": "MIT",
+  "keywords": [
+    "dev-server",
+    "ports",
+    "localhost",
+    "processes",
+    "services",
+    "docker",
+    "panel",
+    "mod"
+  ],
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "language": {
+      "type": "string",
+      "title": "Language",
+      "description": "auto follows the Claude Code language, then the system language",
+      "options": [
+        "auto",
+        "pt-BR",
+        "en-US",
+        "es"
+      ],
+      "default": "auto"
+    }
+  }
+}

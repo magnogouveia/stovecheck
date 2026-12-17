@@ -1,0 +1,260 @@
+import { expect, mock, test } from 'claude-code/testing'
+import type { TestBody } from 'claude-code/testing'
+
+const PANE = {
+  plugin: 'stovecheck',
+  component: 'Pane',
+  requestId: 'stovecheck',
+  surface: 'terminal',
+  props: {
+    title: 'Stovecheck',
+    isFocused: false,
+    bodyColumns: 48,
+    placement: 'dock',
+    scroll: { offset: 0, bodyRows: 40 },
+    view: {},
+  },
+} as const
+
+const START = 'Thu Dec 17 12:05:01 2026'
+const SNAPSHOT = `@self 100
+@lsof
+p102
+cPython
+n127.0.0.1:8123
+p200
+cpostgres
+n127.0.0.1:5432
+@ps
+100 1 Thu Dec 17 12:00:00 2026 10:00 claude
+101 100 Thu Dec 17 12:05:00 2026 05:00 /bin/zsh -c eval 'python3 -m http.server'
+102 101 ${START} 04:59 python3 -m http.server 8123
+200 1 Thu Dec 17 09:50:12 2026 03:20:10 /x/bin/postgres -D /x/pg -p 5432
+`
+
+type On = Parameters<TestBody>[1]
+
+const world = (on: On, startNow: string, language = 'Pt-br') => {
+  const runs: string[] = []
+  const clock = mock.clock(on)
+  mock.store(on)
+  mock.env(on, { LANG: 'en_US.UTF-8', SHELL: '/bin/zsh' })
+  on('settings.read', () => ({ value: { language } }))
+  let snapshot = SNAPSHOT
+  on('command.register', () => ({ value: { command: 'stovecheck' } }))
+  on('ui.open', () => {
+    runs.push('open')
+    return { value: { isPlaced: true } }
+  })
+  on('ui.focus', { plugin: '*' }, () => ({}))
+  on('ui.close', () => {
+    runs.push('close')
+    return { value: undefined }
+  })
+  on('ui.toast', () => ({ value: undefined }))
+  on('session.id', () => ({ value: 'sess-a' }))
+  on('session.cwd', () => ({ value: '/x' }))
+  on('session.info', () => ({ value: { transcriptPath: '', scratchpadDir: '/tmp/s' } }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('process.run', (_, e) => {
+    const line = e.argv.join(' ')
+    runs.push(line)
+    const stdout = line.includes('@lsof')
+      ? snapshot
+      : line.startsWith('/bin/ps')
+        ? `${startNow}\n`
+        : ''
+    const exitCode = line.includes('docker ps') ? 1 : 0
+    return {
+      value: { exitCode, stdout, stderr: '', isStdoutTruncated: false, isStderrTruncated: false },
+    }
+  })
+  return { runs, clock, setSnapshot: (text: string) => void (snapshot = text) }
+}
+
+test('separa os desta session, e editar acompanha outro', async ($, on) => {
+  const { clock, setSnapshot } = world(on, START)
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await clock.settle()
+
+  const ui = await $.ui.mount(PANE)
+  expect(await ui.find({ key: 'parar python3:8123@102' })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /postgres/ })).toBeUndefined()
+
+  await ui.press({ key: 'editar' })
+  await ui.press({ key: 'marcar postgres:5432' })
+  await ui.press({ key: 'editar' })
+  expect(await ui.find({ type: 'Text', text: /postgres/ })).toBeDefined()
+  expect(await ui.find({ key: 'copiar postgres:5432@200' })).toBeDefined()
+  expect(await ui.find({ key: 'parar postgres:5432@200' })).toBeUndefined()
+  expect(await ui.find({ key: 'abrir postgres:5432@200' })).toBeUndefined()
+
+  setSnapshot(SNAPSHOT.replace(/p200\ncpostgres\nn127.0.0.1:5432\n/, '').replace(/200 1 .*\n/, ''))
+  await clock.advance(5000)
+  expect(await ui.find({ type: 'Text', text: /○/ })).toBeDefined()
+  await ui.unmount()
+})
+
+for (const [name, answer, startNow, isKilled] of [
+  ['parar confirma e envia SIGTERM', 'sim', START, true],
+  ['parar não envia sinal quando o PID mudou de dono', 'sim', 'Thu Dec 17 13:00:00 2026', false],
+  ['cancelar não envia sinal', 'não', START, false],
+] as const) {
+  test(name, async ($, on) => {
+    const { clock, runs } = world(on, startNow)
+    await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+    await clock.settle()
+    const ui = await $.ui.mount(PANE)
+    await ui.press({ key: 'parar python3:8123@102' })
+    expect(runs.some(line => line.startsWith('/bin/kill'))).toBe(false)
+    await ui.press({ key: `${answer} python3:8123@102` })
+    expect(runs.includes('/bin/kill -TERM 102')).toBe(isKilled)
+    expect(runs.some(line => line.startsWith('/bin/kill'))).toBe(isKilled)
+    await ui.unmount()
+  })
+}
+
+test('abrir e copiar usam o endereço local', async ($, on) => {
+  const { clock, runs } = world(on, START)
+  const copied: string[] = []
+  on('ui.copy', (_, e) => {
+    copied.push(e.text)
+    return { value: { isCopied: true } }
+  })
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await clock.settle()
+  const ui = await $.ui.mount(PANE)
+  await ui.press({ key: 'abrir python3:8123@102' })
+  await ui.press({ key: 'copiar python3:8123@102' })
+  expect(runs).toContain('/usr/bin/open http://localhost:8123')
+  expect(copied).toEqual(['localhost:8123'])
+  await ui.unmount()
+})
+
+const BAND = {
+  plugin: 'stovecheck',
+  component: 'AbovePrompt',
+  requestId: 'band',
+  surface: 'terminal',
+  props: {
+    hasSurvey: false,
+    isCollapsed: false,
+    isWorking: false,
+    maxRows: 10,
+    bodyColumns: 120,
+    scroll: { offset: 0, bodyRows: 10 },
+    view: {},
+  },
+} as const
+
+test('alterna entre lateral, embaixo e oculto, e guarda a escolha', async ($, on) => {
+  const { clock, runs } = world(on, START)
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await clock.settle()
+  expect(runs.filter(one => one === 'open').length).toBe(1)
+
+  const pane = await $.ui.mount(PANE)
+  await pane.press({ key: 'modo embaixo' })
+  expect(runs.at(-1)).toBe('close')
+  const band = await $.ui.mount(BAND)
+  expect(await band.find({ type: 'Text', text: /python3 :8123/ })).toBeDefined()
+
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await clock.settle()
+  expect(runs.filter(one => one === 'open').length).toBe(1)
+
+  await band.press({ key: 'expandir' })
+  expect(runs.filter(one => one === 'open').length).toBe(2)
+  expect(await band.find({ key: 'expandir' })).toBeUndefined()
+
+  await pane.press({ key: 'modo oculto' })
+  expect(runs.at(-1)).toBe('close')
+  expect(await band.find({ key: 'expandir' })).toBeUndefined()
+  await pane.unmount()
+  await band.unmount()
+})
+
+for (const [language, title, mine, hint, question] of [
+  ['Pt-br', /^Stovecheck$/, /DESTA SESSION/, /parar serviço/, /Parar\?/],
+  ['english', /^Stovecheck$/, /THIS SESSION/, /stop service/, /Stop\?/],
+  ['español', /^Stovecheck$/, /DE ESTA SESSION/, /detener servicio/, /¿Detener\?/],
+] as const) {
+  test(`o painel em ${language}`, async ($, on) => {
+    const { clock } = world(on, START, language)
+    await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+    await clock.settle()
+    const ui = await $.ui.mount(PANE)
+    await ui.press({ key: 'parar python3:8123@102' })
+    for (const text of [title, mine, hint, question]) {
+      expect(await ui.find({ type: 'Text', text })).toBeDefined()
+    }
+    await ui.unmount()
+  })
+}
+
+test('o apelido substitui o nome, e o texto vazio o desfaz', async ($, on) => {
+  const { clock } = world(on, START)
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await clock.settle()
+  const ui = await $.ui.mount(PANE)
+  await ui.press({ key: 'editar' })
+  await ui.press({ key: 'marcar postgres:5432' })
+
+  await ui.press({ key: 'renomear postgres:5432|postgres' })
+  await ui.input({ key: 'apelido postgres:5432|postgres', text: '  banco   storefront ' })
+  expect(await ui.find({ key: 'apelido postgres:5432|postgres' })).toBeUndefined()
+  await ui.press({ key: 'renomear python3:8123|python3' })
+  await ui.input({ key: 'apelido python3:8123|python3', text: 'site' })
+  await ui.press({ key: 'editar' })
+  expect(await ui.find({ type: 'Text', text: /banco storefront/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /site/ })).toBeDefined()
+
+  await ui.press({ key: 'editar' })
+  await ui.press({ key: 'renomear postgres:5432|postgres' })
+  await ui.input({ key: 'apelido postgres:5432|postgres', text: '' })
+  await ui.press({ key: 'editar' })
+  expect(await ui.find({ type: 'Text', text: /banco storefront/ })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: /postgres/ })).toBeDefined()
+  await ui.unmount()
+})
+
+const DOWN = SNAPSHOT.replace(/p102\ncPython\nn127.0.0.1:8123\n/, '').replace(/10[12] 10[01] .*\n/g, '')
+const launched = (command: string) =>
+  SNAPSHOT.replace("eval 'python3 -m http.server'", `source x && eval '${command}' < /dev/null && pwd -P >| /tmp/c-cwd`)
+
+test('▶ religa direto um comando simples, e o serviço volta a ser da session', async ($, on) => {
+  const { clock, runs, setSnapshot } = world(on, START)
+  setSnapshot(launched('python3 -m http.server 8123'))
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await clock.settle()
+  const ui = await $.ui.mount(PANE)
+  setSnapshot(DOWN)
+  await clock.advance(5000)
+  expect(await ui.find({ type: 'Text', text: /caiu/ })).toBeUndefined()
+  await ui.press({ key: 'iniciar python3:8123@102' })
+  expect(runs.some(line => line.endsWith('sh /x /bin/zsh python3 -m http.server 8123 /tmp/s/python3-8123.log'))).toBe(true)
+  expect(await ui.find({ key: 'iniciar python3:8123@102' })).toBeUndefined()
+
+  setSnapshot(DOWN.replace('@ps', 'p300\ncPython\nn127.0.0.1:8123\n@ps') + `300 1 ${START} 00:02 python3 -m http.server 8123\n`)
+  await clock.advance(5000)
+  expect(await ui.find({ key: 'parar python3:8123@300' })).toBeDefined()
+  await ui.unmount()
+})
+
+test('▶ mostra o comando e pede confirmação quando ele faz mais de uma coisa', async ($, on) => {
+  const { clock, runs, setSnapshot } = world(on, START)
+  setSnapshot(launched('rm -rf cache; python3 -m http.server 8123'))
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await clock.settle()
+  const ui = await $.ui.mount(PANE)
+  setSnapshot(DOWN)
+  await clock.advance(5000)
+  await ui.press({ key: 'iniciar python3:8123@102' })
+  expect(runs.some(line => line.includes('nohup'))).toBe(false)
+  expect(await ui.find({ type: 'Text', text: /rm -rf cache/ })).toBeDefined()
+  await ui.press({ key: 'sim iniciar python3:8123@102' })
+  expect(runs.some(line => line.includes('nohup'))).toBe(true)
+  await clock.advance(36_000)
+  expect(await ui.find({ key: 'iniciar python3:8123@102' })).toBeDefined()
+  await ui.unmount()
+})
