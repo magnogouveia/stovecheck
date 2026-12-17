@@ -588,7 +588,7 @@ export const register: Register = (on, options) => {
           <Text bold color="claude">
             {TITLE}
           </Text>
-          {drawActions(table, t, 'painel', [
+          {drawActions(table, t, 'pane', [
             { key: 'mode bottom', icon: 'bottom', onPress: () => chooseMode($, 'bottom') },
             { key: 'mode hidden', icon: 'hide', onPress: () => chooseMode($, 'hidden') },
           ])}
@@ -643,23 +643,32 @@ export const register: Register = (on, options) => {
     const all = [...mine, ...others]
 
     return (
-      <Box flexDirection="row" gap={1}>
-        <Box flexShrink={1}>
-          <Text wrap="truncate">
-            {all.length === 0 && <Text dimColor>{t.noService}</Text>}
-            {all.map(one => (
-              <Text dimColor={!one.isUp}>
-                <Text color={one.isUp ? 'success' : 'error'}>{one.isUp ? '●' : '○'}</Text>{' '}
-                {one.label} <Text dimColor>{where(t, one)}</Text>
-                {'   '}
-              </Text>
-            ))}
+      <Box flexDirection="column">
+        <Text color="promptBorder" wrap="truncate">
+          {'── '}
+          <Text bold color="claude">
+            {TITLE}
           </Text>
+          {` ${'─'.repeat(Math.max(0, e.props.bodyColumns - TITLE.length - 4))}`}
+        </Text>
+        <Box flexDirection="row" gap={1}>
+          <Box flexShrink={1}>
+            <Text wrap="truncate">
+              {all.length === 0 && <Text dimColor>{t.noService}</Text>}
+              {all.map(one => (
+                <Text dimColor={!one.isUp}>
+                  <Text color={one.isUp ? 'success' : 'error'}>{one.isUp ? '●' : '○'}</Text>{' '}
+                  {one.label} <Text dimColor>{where(t, one)}</Text>
+                  {'   '}
+                </Text>
+              ))}
+            </Text>
+          </Box>
+          {drawActions(table, t, 'band', [
+            { key: 'expand', icon: 'expand', onPress: () => chooseMode($, 'side') },
+            { key: 'hide band', icon: 'hide', onPress: () => chooseMode($, 'hidden') },
+          ])}
         </Box>
-        {drawActions(table, t, 'band', [
-          { key: 'expand', icon: 'expand', onPress: () => chooseMode($, 'side') },
-          { key: 'hide band', icon: 'hide', onPress: () => chooseMode($, 'hidden') },
-        ])}
       </Box>
     )
   })
