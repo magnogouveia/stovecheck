@@ -49,6 +49,12 @@ Requires macOS and Claude Code 2.1.287 or later.
 
 The interface is in English, Brazilian Portuguese and Spanish. It follows the language of Claude Code, then the system language. To change it, open `/config` and search for `stovecheck`.
 
+## Examples
+
+1. **See what a session started.** Ask Claude: "Start the dev server in the background." The service appears under This session, with its port. Press `↗` to open it.
+2. **Stop what you forgot.** Press `■` next to a service and confirm. The dot turns red. Press `▶` to start it again, or `✕` to remove it from the list.
+3. **Follow a shared database.** Press `✎` under Others, select the database, and press the `✎` beside it to give it a nickname. It appears in every session.
+
 ## What it runs on your machine
 
 Stovecheck runs local commands with your user's permissions. It makes no network requests of its own and sends no data anywhere.
@@ -68,6 +74,17 @@ It stores on disk, in the mod's own store: the services you follow, nicknames, t
 - `▶` is missing when the original command is unknown or longer than 500 characters, and for services under Others.
 - A container counts as the session's when it starts during a `docker` command of that session, or within 60 seconds after it.
 - Workers without a port are recognised by name: Sidekiq, Solid Queue, and CSS or JavaScript watchers.
+
+## Troubleshooting
+
+- **The panel is not there:** run `/stovecheck`. If the command does not exist, check in `/plugin` that the mod is enabled, and that `claude --version` is 2.1.287 or later.
+- **A service is missing from This session:** it was probably started outside the session. Press `✎` under Others to follow it.
+- **A service does not start with `▶`:** after 30 seconds a notice shows the path of the log file. The reason is usually there.
+- **Containers are missing:** check that `docker ps` works in your shell.
+
+## Support and privacy
+
+Questions and bugs: [open an issue](https://github.com/magnogouveia/stovecheck/issues). Vulnerabilities: see [SECURITY.md](SECURITY.md). Data: see the [privacy policy](PRIVACY.md).
 
 ## Development
 

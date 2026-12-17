@@ -1,7 +1,7 @@
 {
   "name": "stovecheck",
   "displayName": "Stovecheck",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "See what your session left on: a side panel with the dev servers, databases, workers and Docker containers it started, with ports, status, start and stop.",
   "author": {
     "name": "Magno Gouveia",
