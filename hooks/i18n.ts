@@ -2,7 +2,7 @@ import type { Language, Mode } from '../types'
 
 const pt = {
   command: 'Mostra os serviços que esta session subiu e os outros que você acompanha',
-  modes: { lateral: 'lateral', embaixo: 'embaixo', oculto: 'oculto' } as Record<Mode, string>,
+  modes: { side: 'lateral', bottom: 'embaixo', hidden: 'oculto' } as Record<Mode, string>,
   mine: 'Desta session',
   others: 'Outros',
   none: 'nenhum',
@@ -29,17 +29,17 @@ const pt = {
   notStarted: (label: string, log: string) => `${label} não iniciou. Veja ${log}`,
   save: 'salvar',
   hints: {
-    iniciar: 'iniciar',
-    renomear: 'renomear',
-    abrir: 'abrir no navegador',
-    copiar: 'copiar endereço',
-    parar: 'parar serviço',
-    remover: 'remover da lista',
-    editar: 'escolher serviços',
-    pronto: 'concluir',
-    embaixo: 'mover para baixo',
-    expandir: 'abrir painel lateral',
-    ocultar: 'ocultar tudo',
+    start: 'iniciar',
+    rename: 'renomear',
+    open: 'abrir no navegador',
+    copy: 'copiar endereço',
+    stop: 'parar serviço',
+    remove: 'remover da lista',
+    edit: 'escolher serviços',
+    done: 'concluir',
+    bottom: 'mover para baixo',
+    expand: 'abrir painel lateral',
+    hide: 'ocultar tudo',
   },
 }
 
@@ -47,7 +47,7 @@ export type Texts = typeof pt
 
 const en: Texts = {
   command: 'Show the services this session started and the others you follow',
-  modes: { lateral: 'side', embaixo: 'bottom', oculto: 'hidden' },
+  modes: { side: 'side', bottom: 'bottom', hidden: 'hidden' },
   mine: 'This session',
   others: 'Others',
   none: 'none',
@@ -73,23 +73,23 @@ const en: Texts = {
   notStarted: (label, log) => `${label} did not start. See ${log}`,
   save: 'save',
   hints: {
-    iniciar: 'start',
-    renomear: 'rename',
-    abrir: 'open in browser',
-    copiar: 'copy address',
-    parar: 'stop service',
-    remover: 'remove from list',
-    editar: 'choose services',
-    pronto: 'done',
-    embaixo: 'move to bottom',
-    expandir: 'open side panel',
-    ocultar: 'hide all',
+    start: 'start',
+    rename: 'rename',
+    open: 'open in browser',
+    copy: 'copy address',
+    stop: 'stop service',
+    remove: 'remove from list',
+    edit: 'choose services',
+    done: 'done',
+    bottom: 'move to bottom',
+    expand: 'open side panel',
+    hide: 'hide all',
   },
 }
 
 const es: Texts = {
   command: 'Muestra los servicios que inició esta session y los otros que sigues',
-  modes: { lateral: 'lateral', embaixo: 'abajo', oculto: 'oculto' },
+  modes: { side: 'lateral', bottom: 'abajo', hidden: 'oculto' },
   mine: 'De esta session',
   others: 'Otros',
   none: 'ninguno',
@@ -115,17 +115,17 @@ const es: Texts = {
   notStarted: (label, log) => `${label} no se inició. Mira ${log}`,
   save: 'guardar',
   hints: {
-    iniciar: 'iniciar',
-    renomear: 'renombrar',
-    abrir: 'abrir en el navegador',
-    copiar: 'copiar dirección',
-    parar: 'detener servicio',
-    remover: 'quitar de la lista',
-    editar: 'elegir servicios',
-    pronto: 'listo',
-    embaixo: 'mover abajo',
-    expandir: 'abrir panel lateral',
-    ocultar: 'ocultar todo',
+    start: 'iniciar',
+    rename: 'renombrar',
+    open: 'abrir en el navegador',
+    copy: 'copiar dirección',
+    stop: 'detener servicio',
+    remove: 'quitar de la lista',
+    edit: 'elegir servicios',
+    done: 'listo',
+    bottom: 'mover abajo',
+    expand: 'abrir panel lateral',
+    hide: 'ocultar todo',
   },
 }
 
@@ -139,7 +139,7 @@ export const pickLanguage = (...choices: unknown[]): Language => {
   return /^(es([-_.]|$)|espa[nñ]|span|castel)/i.test(chosen) ? 'es' : 'en-US'
 }
 
-const MODES: readonly Mode[] = ['lateral', 'embaixo', 'oculto']
+const MODES: readonly Mode[] = ['side', 'bottom', 'hidden']
 
 export const parseMode = (value: unknown): Mode =>
-  MODES.find(one => Object.values(TEXTS).some(texts => texts.modes[one] === value)) ?? 'lateral'
+  MODES.find(one => Object.values(TEXTS).some(texts => texts.modes[one] === value)) ?? 'side'

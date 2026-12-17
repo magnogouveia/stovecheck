@@ -81,23 +81,23 @@ const snap = parseSnapshot(SNAPSHOT)
 const found = findCandidates(snap)
 const byPid = (pid: number) => found.find(one => one.pid === pid)
 
-describe('candidatos', () => {
-  test('junta os workers do puma no mestre', () => {
+describe('candidates', () => {
+  test('joins the puma workers into the master', () => {
     expect(byPid(84998)?.ports).toEqual([3015])
     expect(byPid(84998)?.kind).toBe('puma')
     expect(byPid(85086)).toBeUndefined()
   })
 
-  test('oculta o claude e os processos do macOS', () => {
+  test('leaves out claude and the macOS processes', () => {
     expect(byPid(16791)).toBeUndefined()
     expect(byPid(624)).toBeUndefined()
   })
 
-  test('mostra o Python do Homebrew, que roda de um .app', () => {
+  test('shows the Homebrew Python, which runs from an .app', () => {
     expect(byPid(90003)?.kind).toBe('python')
   })
 
-  test('reconhece workers sem porta, e não shells nem tail', () => {
+  test('recognises workers without a port, but not shells or tail', () => {
     expect(byPid(90004)?.kind).toBe('sidekiq')
     expect(byPid(90005)?.kind).toBe('css watch')
     expect(byPid(90006)).toBeUndefined()
@@ -106,36 +106,36 @@ describe('candidatos', () => {
   })
 })
 
-describe('dono', () => {
+describe('ownership', () => {
   const mine = (pid: number, env?: string, owned: string[] = []) =>
     isOwnedProcess(snap, byPid(pid)!, 'sess-a', env, new Set(owned))
 
-  test('descendente por um shell é da session', () => {
+  test('a descendant through a shell belongs to the session', () => {
     expect(mine(90003)).toBe(true)
   })
 
-  test('servidor MCP, filho direto do claude, não é', () => {
+  test('an MCP server, a direct child of claude, does not', () => {
     expect(mine(90001, 'sess-a')).toBe(false)
   })
 
-  test('processo desligado do pai vale pelo ambiente', () => {
+  test('a process detached from its parent is known by its environment', () => {
     expect(mine(78561, 'sess-a')).toBe(true)
     expect(mine(78561, 'sess-b')).toBe(false)
   })
 
-  test('serviço de outra session ou de fora não é', () => {
+  test('a service from another session or from outside does not belong', () => {
     expect(mine(84998)).toBe(false)
     expect(mine(87563)).toBe(false)
   })
 
-  test('o registro vale só para o mesmo PID e início', () => {
+  test('a record holds only for the same PID and start time', () => {
     const start = byPid(24094)!.start
     expect(mine(24094, undefined, [`24094@${start}`])).toBe(true)
     expect(mine(24094, undefined, ['24094@Mon Dec 7 00:00:00 2026'])).toBe(false)
   })
 })
 
-describe('serviços', () => {
+describe('services', () => {
   const details = parseDetails(`@cwd
 p84998
 fcwd
@@ -153,36 +153,36 @@ n/
   const service = (pid: number) =>
     services.find(one => 'pid' in one.target && one.target.pid === pid)!
 
-  test('nomeia pela pasta e pelo tipo', () => {
+  test('names by folder and kind', () => {
     expect(service(84998).label).toBe('feat-login · puma')
     expect(service(78561).label).toBe('reports · postgres')
     expect(service(24094).label).toBe('postgres')
     expect(details.get(78561)?.session).toBe('00000000-0000-4000-8000-000000000001')
   })
 
-  test('a chave não depende do PID', () => {
+  test('the key does not depend on the PID', () => {
     expect(service(24094).key).toBe('postgres:5432')
     expect(service(24094).isWeb).toBe(false)
     expect(service(84998).isWeb).toBe(true)
     expect(service(84998).uptime).toBe('19h')
   })
 
-  test('o apelido não passa para outro projeto na mesma porta', () => {
+  test('a nickname does not pass to another project on the same port', () => {
     const one = service(84998)
     const aliases = { [aliasKey(one)]: 'api' }
     expect(applyAliases([one], aliases)[0]?.label).toBe('api')
-    const other = { ...one, label: 'loja · puma', defaultLabel: 'loja · puma' }
-    expect(applyAliases([other], aliases)[0]?.label).toBe('loja · puma')
+    const other = { ...one, label: 'shop · puma', defaultLabel: 'shop · puma' }
+    expect(applyAliases([other], aliases)[0]?.label).toBe('shop · puma')
   })
 
-  test('serviço da session que cai continua visível; o breve some', () => {
+  test('a session service that goes down stays visible; a brief one goes away', () => {
     const before = [service(84998), { ...service(90003), isSettled: false }]
     const after = mergeMine(before, [])
     expect(after.map(one => [one.key, one.isUp])).toEqual([['puma:3015', false]])
     expect(mergeMine(after, [service(84998)]).map(one => one.isUp)).toEqual([true])
   })
 
-  test('"outros" segue a escolha e mostra o que caiu', () => {
+  test('others follow the choice and show what is down', () => {
     const picked = { 'postgres:5432': service(24094), 'redis:6379': { ...service(24094), key: 'redis:6379', label: 'redis' } }
     const others = pickOthers(picked, services, [])
     expect(others.map(one => [one.label, one.isUp])).toEqual([['postgres', true], ['redis', false]])
@@ -190,7 +190,7 @@ n/
   })
 })
 
-test('container: porta publicada, nome e início', () => {
+test('container: published port, name and start time', () => {
   const [one, two] = parseContainers(
     'abc123\t/shop-rabbit-1\trabbitmq:3-management\t2026-12-17T12:50:12.123456789Z\t{"15672/tcp":[{"HostIp":"0.0.0.0","HostPort":"15672"}],"5672/tcp":[{"HostIp":"0.0.0.0","HostPort":"5673"}]}\n' +
       'def456\t/job\tbusybox\t2026-12-17T12:50:12Z\t{}\n',
@@ -201,19 +201,19 @@ test('container: porta publicada, nome e início', () => {
   expect(two?.service.port).toBe(null)
 })
 
-test('recupera o comando original do shell, com aspas e quebras de linha', () => {
+test('recovers the original shell command, with quotes and line breaks', () => {
   const real = parseSnapshot(`@self 1000
 @ps
 1000 1 Thu Dec 17 12:00:00 2026 10:00 claude
 1001 1000 Thu Dec 17 12:00:01 2026 09:59 /bin/zsh -c source /x/s.sh || true && export A='b'
 : && eval 'cd app
-echo '"'"'oi'"'"' && bin/rails s' < /dev/null && pwd -P >| /tmp/c-1-cwd
+echo '"'"'hi'"'"' && bin/rails s' < /dev/null && pwd -P >| /tmp/c-1-cwd
 1002 1001 Thu Dec 17 12:00:02 2026 09:58 puma 7.2.0 (tcp://localhost:3000) [app]
 `)
-  expect(launchCommand(real, 1002)).toBe("cd app\necho 'oi' && bin/rails s")
+  expect(launchCommand(real, 1002)).toBe("cd app\necho 'hi' && bin/rails s")
 })
 
-test('separa o comando simples do que pede confirmação', () => {
+test('tells a plain command from one that needs a confirmation', () => {
   for (const one of ['bin/rails s -p 3000', 'cd /x/app && npm run dev', 'nohup bin/dev > log 2>&1 &']) {
     expect(isPlainCommand(one)).toBe(true)
   }

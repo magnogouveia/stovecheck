@@ -18,7 +18,7 @@ export type Service = {
 
 export type View = { mine: Service[]; others: Service[]; available: Service[] }
 
-export type Mode = 'lateral' | 'embaixo' | 'oculto'
+export type Mode = 'side' | 'bottom' | 'hidden'
 
 export type Language = 'pt-BR' | 'en-US' | 'es'
 

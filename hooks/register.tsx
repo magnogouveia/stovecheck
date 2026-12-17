@@ -58,7 +58,7 @@ const renaming = atom({ plugin: 'stovecheck', key: 'renaming' } as const, '')
 const stopping = atom({ plugin: 'stovecheck', key: 'stopping' } as const, '')
 const confirming = atom({ plugin: 'stovecheck', key: 'confirming' } as const, '')
 const starting = atom({ plugin: 'stovecheck', key: 'starting' } as const, [])
-const mode = atom({ plugin: 'stovecheck', key: 'mode' } as const, 'lateral')
+const mode = atom({ plugin: 'stovecheck', key: 'mode' } as const, 'side')
 const language = atom({ plugin: 'stovecheck', key: 'language' } as const, 'en-US')
 
 const readTexts = async ($: EngineInterface): Promise<Texts> => TEXTS[await read($, language)]
@@ -222,17 +222,17 @@ const scan = ($: EngineInterface): Promise<void> => {
 }
 
 const ICON = {
-  abrir: '↗',
-  copiar: '⧉',
-  parar: '■',
-  remover: '✕',
-  iniciar: '▶',
-  editar: '✎',
-  pronto: '✓',
-  embaixo: '↓',
-  expandir: '↑',
-  ocultar: '–',
-  renomear: '✎',
+  open: '↗',
+  copy: '⧉',
+  stop: '■',
+  remove: '✕',
+  start: '▶',
+  edit: '✎',
+  done: '✓',
+  bottom: '↓',
+  expand: '↑',
+  hide: '–',
+  rename: '✎',
 } as const
 
 type Action = {
@@ -377,12 +377,12 @@ const toggleRename = async ($: EngineInterface, one: Service): Promise<void> => 
   const open = await update($, renaming, now => (now === key ? '' : key))
   if (!open) return
   await openPane($, true)
-  await $.ui.focus({ requestId: PANE_ID, key: `apelido ${key}` })
+  await $.ui.focus({ requestId: PANE_ID, key: `nickname ${key}` })
 }
 
 const showMode = async ($: EngineInterface, next: Mode): Promise<void> => {
   await update($, mode, () => next)
-  if (next === 'lateral') {
+  if (next === 'side') {
     await openPane($)
   }
   else await $.ui.close({ id: PANE_ID })
@@ -391,7 +391,7 @@ const showMode = async ($: EngineInterface, next: Mode): Promise<void> => {
 const chooseMode = async ($: EngineInterface, next: Mode): Promise<void> => {
   await $.store.set('mode', next)
   await showMode($, next)
-  if (next === 'oculto') $.ui.toast((await readTexts($)).hidden)
+  if (next === 'hidden') $.ui.toast((await readTexts($)).hidden)
 }
 
 const describeService = (t: Texts, one: Service): string =>
@@ -461,8 +461,8 @@ export const register: Register = (on, options) => {
     const isWide = e.props.bodyColumns >= 46
 
     const renameAction = (one: Service): Action => ({
-      key: `renomear ${aliasKey(one)}`,
-      icon: 'renomear',
+      key: `rename ${aliasKey(one)}`,
+      icon: 'rename',
       onPress: () => toggleRename($, one),
     })
 
@@ -471,7 +471,7 @@ export const register: Register = (on, options) => {
       named === aliasKey(one) && (
         <Box paddingLeft={2}>
           <Input
-            key={`apelido ${aliasKey(one)}`}
+            key={`nickname ${aliasKey(one)}`}
             value={one.label === one.defaultLabel ? '' : one.label}
             placeholder={one.defaultLabel}
             submitLabel={t.save}
@@ -493,23 +493,23 @@ export const register: Register = (on, options) => {
         const canStart = one.launch !== undefined || 'container' in one.target
         return [
           ...(canStart
-            ? [{ key: `iniciar ${one.id}`, icon: 'iniciar' as const, onPress: () => askStart($, one) }]
+            ? [{ key: `start ${one.id}`, icon: 'start' as const, onPress: () => askStart($, one) }]
             : []),
-          { key: `ocultar ${one.id}`, icon: 'remover', onPress: remove },
+          { key: `remove ${one.id}`, icon: 'remove', onPress: remove },
         ]
       }
       const actions: Action[] = []
       if (one.isWeb) {
         actions.push({
-          key: `abrir ${one.id}`,
-          icon: 'abrir',
+          key: `open ${one.id}`,
+          icon: 'open',
           onPress: () => $.process.run(['/usr/bin/open', `http://${address(one)}`]),
         })
       }
       if (one.port !== null) {
         actions.push({
-          key: `copiar ${one.id}`,
-          icon: 'copiar',
+          key: `copy ${one.id}`,
+          icon: 'copy',
           onPress: async press => {
             const { isCopied } = await $.ui.copy({ text: address(one), surface: press.surface })
             $.ui.toast(isCopied ? t.copied(address(one)) : t.notCopied)
@@ -518,8 +518,8 @@ export const register: Register = (on, options) => {
       }
       if (isOwn) {
         actions.push({
-          key: `parar ${one.id}`,
-          icon: 'parar',
+          key: `stop ${one.id}`,
+          icon: 'stop',
           onPress: () => update($, stopping, () => one.id),
         })
       }
@@ -549,9 +549,9 @@ export const register: Register = (on, options) => {
             <Text color="warning">{t.confirmStart}</Text>
             <Text dimColor>{one.launch?.command ?? ''}</Text>
             <Box flexDirection="row" gap={1}>
-              <Button key={`sim iniciar ${one.id}`} label={t.yes} onPress={() => start($, one.id)} />
+              <Button key={`yes start ${one.id}`} label={t.yes} onPress={() => start($, one.id)} />
               <Button
-                key={`não iniciar ${one.id}`}
+                key={`no start ${one.id}`}
                 label={t.no}
                 onPress={() => update($, confirming, () => '')}
               />
@@ -561,8 +561,8 @@ export const register: Register = (on, options) => {
         {!isEdit && isOwn && one.isUp && asked === one.id && (
           <Box flexDirection="row" gap={1} paddingLeft={2}>
             <Text color="warning">{t.confirmStop}</Text>
-            <Button key={`sim ${one.id}`} label={t.yes} onPress={() => stop($, one.id)} />
-            <Button key={`não ${one.id}`} label={t.no} onPress={() => update($, stopping, () => '')} />
+            <Button key={`yes ${one.id}`} label={t.yes} onPress={() => stop($, one.id)} />
+            <Button key={`no ${one.id}`} label={t.no} onPress={() => update($, stopping, () => '')} />
           </Box>
         )}
       </Box>
@@ -580,8 +580,8 @@ export const register: Register = (on, options) => {
             {TITLE}
           </Text>
           {drawActions(table, t, 'painel', [
-            { key: 'modo embaixo', icon: 'embaixo', onPress: () => chooseMode($, 'embaixo') },
-            { key: 'modo oculto', icon: 'ocultar', onPress: () => chooseMode($, 'oculto') },
+            { key: 'mode bottom', icon: 'bottom', onPress: () => chooseMode($, 'bottom') },
+            { key: 'mode hidden', icon: 'hide', onPress: () => chooseMode($, 'hidden') },
           ])}
         </Box>
         <Text bold>{t.mine.toUpperCase()}</Text>
@@ -591,8 +591,8 @@ export const register: Register = (on, options) => {
           <Text bold>{t.others.toUpperCase()}</Text>
           {drawActions(table, t, 'outros', [
             {
-              key: 'editar',
-              icon: isEdit ? 'pronto' : 'editar',
+              key: 'edit',
+              icon: isEdit ? 'done' : 'edit',
               onPress: async () => {
                 await update($, renaming, () => '')
                 await update($, isEditing, now => !now)
@@ -601,7 +601,7 @@ export const register: Register = (on, options) => {
           ])}
         </Box>
         {!isEdit && others.length === 0 && (
-          <Text dimColor>{t.pickHint(ICON.editar)}</Text>
+          <Text dimColor>{t.pickHint(ICON.edit)}</Text>
         )}
         {!isEdit && others.map((one, at) => row(one, false, at))}
         {isEdit && choices.length === 0 && <Text dimColor>{t.noOther}</Text>}
@@ -611,7 +611,7 @@ export const register: Register = (on, options) => {
             return (
               <Box flexDirection="column">
                 <Box flexDirection="row" justifyContent="space-between" gap={1}>
-                  <Button key={`marcar ${one.key}`} plain onPress={() => toggle($, one)}>
+                  <Button key={`pick ${one.key}`} plain onPress={() => toggle($, one)}>
                     {pickedKeys.has(one.key) ? '[x]' : '[ ]'}{' '}
                     {cut(one.label, e.props.bodyColumns - place.length - 9)} <Text dimColor>{place}</Text>
                   </Button>
@@ -626,7 +626,7 @@ export const register: Register = (on, options) => {
   })
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
-    if (e.props.hasSurvey || (await read($, mode)) !== 'embaixo') return next(e)
+    if (e.props.hasSurvey || (await read($, mode)) !== 'bottom') return next(e)
     const table = $.ui.resolve(e)
     const t = await readTexts($)
     const { Box, Text } = table
@@ -647,9 +647,9 @@ export const register: Register = (on, options) => {
             ))}
           </Text>
         </Box>
-        {drawActions(table, t, 'faixa', [
-          { key: 'expandir', icon: 'expandir', onPress: () => chooseMode($, 'lateral') },
-          { key: 'ocultar faixa', icon: 'ocultar', onPress: () => chooseMode($, 'oculto') },
+        {drawActions(table, t, 'band', [
+          { key: 'expand', icon: 'expand', onPress: () => chooseMode($, 'side') },
+          { key: 'hide band', icon: 'hide', onPress: () => chooseMode($, 'hidden') },
         ])}
       </Box>
     )

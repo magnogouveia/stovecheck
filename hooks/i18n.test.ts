@@ -2,7 +2,7 @@ import { expect, test } from 'claude-code/testing'
 
 import { parseMode, pickLanguage } from './i18n'
 
-test('o idioma segue a primeira escolha preenchida', () => {
+test('the language follows the first choice that is set', () => {
   expect(pickLanguage('auto', 'Pt-br', 'en_US.UTF-8')).toBe('pt-BR')
   expect(pickLanguage('auto', 'português')).toBe('pt-BR')
   expect(pickLanguage('en-US', 'Pt-br')).toBe('en-US')
@@ -13,8 +13,8 @@ test('o idioma segue a primeira escolha preenchida', () => {
   expect(pickLanguage(undefined)).toBe('en-US')
 })
 
-test('o modo aceita a palavra de cada idioma', () => {
+test('the mode accepts the word of each language', () => {
   expect(['embaixo', 'bottom', 'abajo', 'hidden', 'side', '', 'x'].map(parseMode)).toEqual([
-    'embaixo', 'embaixo', 'embaixo', 'oculto', 'lateral', 'lateral', 'lateral',
+    'bottom', 'bottom', 'bottom', 'hidden', 'side', 'side', 'side',
   ])
 })
