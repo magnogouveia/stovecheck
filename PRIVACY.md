@@ -15,6 +15,7 @@ One command writes to the conversation: `/stovecheck` prints the list of service
 | Name, image, ports and start time of running Docker containers | To show containers |
 | `Bash` commands that the session runs, and the folder they run in | To start a stopped service again with the same command |
 | The Claude Code `language` setting and the `LC_ALL`, `LANG` and `SHELL` variables | To choose the language and the shell that starts a service again |
+| The operating system | To choose the command that opens the browser |
 
 It does not read your messages, Claude's replies or the contents of your files.
 
