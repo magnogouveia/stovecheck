@@ -1,5 +1,7 @@
 # Stovecheck
 
+**English** · [Português (Brasil)](README.pt-BR.md) · [Español](README.es.md)
+
 **Did I leave the stove on?** Stovecheck is a mod for Claude Code that shows what your session left running: dev servers, databases, background workers and Docker containers, in a panel beside the chat.
 
 ```
@@ -94,7 +96,7 @@ claude plugin test .
 claude plugin validate .
 ```
 
-To add a language, add its texts to `hooks/i18n.ts`, its code to `types/index.d.ts` and its option to `.claude-plugin/plugin.json`.
+To add a language, add its texts to `hooks/i18n.ts`, its code to `types/index.d.ts` and its option to `.claude-plugin/plugin.json`. Code, commits and issues are in English. When you change this README, update its translations.
 
 ## License
 
