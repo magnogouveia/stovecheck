@@ -409,7 +409,14 @@ const detectLanguage = async ($: EngineInterface, option: unknown): Promise<Text
   return TEXTS[found]
 }
 
+const pickStartMode = (option: unknown, stored: unknown, position: Mode): Mode => {
+  if (option === 'closed') return 'hidden'
+  return option === 'open' ? position : parseMode(stored, position)
+}
+
 export const register: Register = (on, options) => {
+  const position = parseMode(options.position, 'side')
+
   on('session.start', async ($, e, next) => {
     const t = await detectLanguage($, options.language)
     await $.command.register({
@@ -421,7 +428,7 @@ export const register: Register = (on, options) => {
     if (isInteractive) {
       void scan($)
       $.clock.every(SCAN_MS, () => void scan($))
-      void showMode($, parseMode(await $.store.get('mode')))
+      void showMode($, pickStartMode(options.start, await $.store.get('mode'), position))
     }
 
     return next(e)
@@ -429,7 +436,7 @@ export const register: Register = (on, options) => {
 
   on('command.run', { command: 'stovecheck' }, async ($, e) => {
     await scan($)
-    if (isInteractive) await chooseMode($, parseMode(e.args.trim()))
+    if (isInteractive) await chooseMode($, parseMode(e.args.trim(), position))
     const t = await readTexts($)
     const { mine, others } = await read($, view)
     const list = (all: Service[]) => all.map(one => describeService(t, one)).join('\n') || t.none

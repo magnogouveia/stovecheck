@@ -47,9 +47,21 @@ Requires macOS and Claude Code 2.1.287 or later.
 | `↓` / `↑` | Move to a band above the prompt, with the name on a separator line and the services below it / back to the panel |
 | `–` | Hide everything; `/stovecheck` brings it back |
 
-`/stovecheck` opens the panel and prints the list of services. `/stovecheck bottom` and `/stovecheck hidden` pick the other modes. The words the command suggests in Portuguese and Spanish work too.
+`/stovecheck` opens the panel, or the band if you set `position` to `bottom`, and prints the list of services. `/stovecheck side`, `/stovecheck bottom` and `/stovecheck hidden` pick a mode. The words the command suggests in Portuguese and Spanish work too.
 
 The interface is in English, Brazilian Portuguese and Spanish. It follows the language set in Claude Code or, when none is set, the `LC_ALL` or `LANG` variable. Any other language gives English. To change it, open `/config` and search for `stovecheck`.
+
+## Options
+
+Open `/config` and search for `stovecheck`:
+
+| Option | Values | Default |
+|---|---|---|
+| `start` | `last`: the last mode used, in any session; `open`: at `position`; `closed`: hidden until you run `/stovecheck` | `last` |
+| `position` | `side`: the panel beside the chat; `bottom`: the band above the prompt | `side` |
+| `language` | `auto`, `pt-BR`, `en-US`, `es` | `auto` |
+
+With `last`, `position` counts at the start only while no mode has been used yet. With `open` or `closed`, a mode you pick with the icons or the command lasts until the mod starts again. A change in `/config` restarts the mod, so it applies at once to the session you are in.
 
 ## Examples
 
@@ -82,7 +94,7 @@ It stores on disk, in the mod's own store: the services you follow, nicknames, t
 
 ## Troubleshooting
 
-- **The panel is not there:** run `/stovecheck`. If the command does not exist, check in `/plugin` that the mod is enabled, and that `claude --version` is 2.1.287 or later.
+- **The panel is not there:** run `/stovecheck side`. At the start of a session, Claude Code shows a side panel only in a terminal with at least 144 columns, or 110 if you opened the panel before and did not close it by hand. The band has no such limit. If the command does not exist, check in `/plugin` that the mod is enabled, and that `claude --version` is 2.1.287 or later.
 - **A service is missing from This session:** it was probably started outside the session. Press `✎` under Others to follow it.
 - **A service does not start with `▶`:** after 30 seconds a notice shows the path of the log file. The reason is usually there.
 - **Containers are missing:** check that `docker ps` works in your shell.

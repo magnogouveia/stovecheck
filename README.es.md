@@ -47,9 +47,21 @@ Requiere macOS y Claude Code 2.1.287 o posterior.
 | `↓` / `↑` | Mueve a una franja sobre el prompt, con el nombre en una línea separadora y los servicios debajo de ella / vuelve al panel |
 | `–` | Oculta todo; `/stovecheck` lo muestra de nuevo |
 
-`/stovecheck` abre el panel e imprime la lista de servicios. `/stovecheck bottom` y `/stovecheck hidden` eligen los otros modos. Las palabras que el comando sugiere en portugués y español también funcionan.
+`/stovecheck` abre el panel, o la franja si `position` es `bottom`, e imprime la lista de servicios. `/stovecheck side`, `/stovecheck bottom` y `/stovecheck hidden` eligen un modo. Las palabras que el comando sugiere en portugués y español también funcionan.
 
 La interfaz está en inglés, portugués de Brasil y español. Sigue el idioma definido en Claude Code o, si no hay ninguno, la variable `LC_ALL` o `LANG`. Cualquier otro idioma da como resultado inglés. Para cambiarlo, abre `/config` y busca `stovecheck`.
+
+## Opciones
+
+Abre `/config` y busca `stovecheck`:
+
+| Opción | Valores | Predeterminado |
+|---|---|---|
+| `start` | `last`: el último modo usado, en cualquier session; `open`: abierto en `position`; `closed`: oculto hasta que ejecutes `/stovecheck` | `last` |
+| `position` | `side`: el panel al lado del chat; `bottom`: la franja encima del prompt | `side` |
+| `language` | `auto`, `pt-BR`, `en-US`, `es` | `auto` |
+
+Con `last`, `position` solo cuenta al inicio mientras no se haya usado ningún modo. Con `open` o `closed`, el modo que eliges con los iconos o el comando dura hasta que el mod se inicie de nuevo. Un cambio en `/config` reinicia el mod, por eso se aplica al instante en la session actual.
 
 ## Ejemplos
 
@@ -82,7 +94,7 @@ Guarda en disco, en el almacenamiento del propio mod: los servicios que sigues, 
 
 ## Solución de problemas
 
-- **El panel no aparece:** ejecuta `/stovecheck`. Si el comando no existe, comprueba en `/plugin` que el mod esté activado, y que `claude --version` sea 2.1.287 o posterior.
+- **El panel no aparece:** ejecuta `/stovecheck side`. Al inicio de la session, Claude Code solo muestra un panel lateral en una terminal de al menos 144 columnas, o 110 si ya abriste el panel antes y no lo cerraste a mano. La franja no tiene ese límite. Si el comando no existe, comprueba en `/plugin` que el mod esté activado, y que `claude --version` sea 2.1.287 o posterior.
 - **Un servicio no está en De esta session:** probablemente se inició fuera de ella. Usa `✎` en Otros para seguirlo.
 - **Un servicio no se inicia con `▶`:** a los 30 segundos, un aviso muestra la ruta del log. El motivo suele estar ahí.
 - **Los contenedores no aparecen:** comprueba que `docker ps` funcione en tu shell.

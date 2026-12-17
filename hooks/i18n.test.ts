@@ -14,7 +14,8 @@ test('the language follows the first choice that is set', () => {
 })
 
 test('the mode accepts the word of each language', () => {
-  expect(['embaixo', 'bottom', 'abajo', 'hidden', 'side', '', 'x'].map(parseMode)).toEqual([
+  expect(['embaixo', 'bottom', 'abajo', 'hidden', 'side', '', 'x'].map(one => parseMode(one, 'side'))).toEqual([
     'bottom', 'bottom', 'bottom', 'hidden', 'side', 'side', 'side',
   ])
+  expect(['side', '', undefined].map(one => parseMode(one, 'bottom'))).toEqual(['side', 'bottom', 'bottom'])
 })

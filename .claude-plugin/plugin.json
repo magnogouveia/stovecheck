@@ -1,7 +1,7 @@
 {
   "name": "stovecheck",
   "displayName": "Stovecheck",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "See what your session left on: a side panel with the dev servers, databases, workers and Docker containers it started, with ports, status, start and stop.",
   "author": {
     "name": "Magno Gouveia",
@@ -33,6 +33,27 @@
         "es"
       ],
       "default": "auto"
+    },
+    "start": {
+      "type": "string",
+      "title": "When a session starts",
+      "description": "last keeps the mode you used last, open shows the services at the position below, closed hides them until you run /stovecheck",
+      "options": [
+        "last",
+        "open",
+        "closed"
+      ],
+      "default": "last"
+    },
+    "position": {
+      "type": "string",
+      "title": "Position",
+      "description": "Where the services open: side is the panel beside the chat, bottom is the band above the prompt",
+      "options": [
+        "side",
+        "bottom"
+      ],
+      "default": "side"
     }
   }
 }

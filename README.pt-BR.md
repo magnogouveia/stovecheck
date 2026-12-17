@@ -47,9 +47,21 @@ Requer macOS e Claude Code 2.1.287 ou mais novo.
 | `↓` / `↑` | Move para uma faixa acima do prompt, com o nome numa linha separadora e os serviços abaixo dela / volta ao painel |
 | `–` | Oculta tudo; `/stovecheck` traz de volta |
 
-`/stovecheck` abre o painel e imprime a lista de serviços. `/stovecheck bottom` e `/stovecheck hidden` escolhem os outros modos. As palavras que o comando sugere em português e espanhol também funcionam.
+`/stovecheck` abre o painel, ou a faixa se `position` for `bottom`, e imprime a lista de serviços. `/stovecheck side`, `/stovecheck bottom` e `/stovecheck hidden` escolhem um modo. As palavras que o comando sugere em português e espanhol também funcionam.
 
 A interface está em inglês, português do Brasil e espanhol. Ela segue o idioma definido no Claude Code ou, se não houver, a variável `LC_ALL` ou `LANG`. Qualquer outro idioma resulta em inglês. Para mudar, abra `/config` e busque `stovecheck`.
+
+## Opções
+
+Abra `/config` e busque `stovecheck`:
+
+| Opção | Valores | Padrão |
+|---|---|---|
+| `start` | `last`: o último modo usado, em qualquer session; `open`: aberto em `position`; `closed`: oculto até você rodar `/stovecheck` | `last` |
+| `position` | `side`: o painel ao lado do chat; `bottom`: a faixa acima do prompt | `side` |
+| `language` | `auto`, `pt-BR`, `en-US`, `es` | `auto` |
+
+Com `last`, `position` só vale no início enquanto nenhum modo tiver sido usado. Com `open` ou `closed`, o modo que você escolhe pelos ícones ou pelo comando vale até o mod iniciar de novo. Uma mudança em `/config` reinicia o mod, por isso vale na hora para a session atual.
 
 ## Exemplos
 
@@ -82,7 +94,7 @@ Ele grava em disco, no armazenamento do próprio mod: os serviços acompanhados,
 
 ## Solução de problemas
 
-- **O painel não aparece:** rode `/stovecheck`. Se o comando não existir, verifique em `/plugin` se o mod está ativado, e se `claude --version` é 2.1.287 ou mais novo.
+- **O painel não aparece:** rode `/stovecheck side`. No início da session, o Claude Code só mostra um painel lateral em terminal com pelo menos 144 colunas, ou 110 se você já abriu o painel antes e não o fechou à mão. A faixa não tem esse limite. Se o comando não existir, verifique em `/plugin` se o mod está ativado, e se `claude --version` é 2.1.287 ou mais novo.
 - **Um serviço não está em Desta session:** ele provavelmente foi iniciado fora dela. Use `✎` em Outros para acompanhá-lo.
 - **Um serviço não inicia com `▶`:** depois de 30 segundos, um aviso mostra o caminho do log. O motivo costuma estar nele.
 - **Os containers não aparecem:** verifique se `docker ps` funciona no seu shell.

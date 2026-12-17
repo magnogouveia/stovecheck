@@ -141,5 +141,5 @@ export const pickLanguage = (...choices: unknown[]): Language => {
 
 const MODES: readonly Mode[] = ['side', 'bottom', 'hidden']
 
-export const parseMode = (value: unknown): Mode =>
-  MODES.find(one => Object.values(TEXTS).some(texts => texts.modes[one] === value)) ?? 'side'
+export const parseMode = (value: unknown, fallback: Mode): Mode =>
+  MODES.find(one => Object.values(TEXTS).some(texts => texts.modes[one] === value)) ?? fallback

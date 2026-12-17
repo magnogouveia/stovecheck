@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.2.0] - 2026-12-17
+
+### Added
+
+- Two options in `/config`: `start` chooses whether a session starts in the last mode used, open or closed, and `position` chooses the side panel or the bottom band. The defaults keep the behaviour of earlier versions.
+
+### Changed
+
+- `/stovecheck` without a mode opens at the configured `position`. The default is still the side panel.
+
 ## [0.1.2] - 2026-12-17
 
 ### Added

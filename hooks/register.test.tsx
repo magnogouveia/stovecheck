@@ -34,10 +34,10 @@ n127.0.0.1:5432
 
 type On = Parameters<TestBody>[1]
 
-const world = (on: On, startNow: string, language = 'Pt-br') => {
+const world = (on: On, startNow: string, language = 'Pt-br', stored: Record<string, unknown> = {}) => {
   const runs: string[] = []
   const clock = mock.clock(on)
-  mock.store(on)
+  mock.store(on, stored)
   mock.env(on, { LANG: 'en_US.UTF-8', SHELL: '/bin/zsh' })
   on('settings.read', () => ({ value: { language } }))
   let snapshot = SNAPSHOT
@@ -175,6 +175,56 @@ test('switches between side, bottom and hidden, and keeps the choice', async ($,
   await band.unmount()
 })
 
+const typeCommand = {
+  command: 'stovecheck',
+  args: '',
+  origin: { kind: 'composer' },
+  presentation: { isFullscreen: true, columns: 120 },
+} as const
+
+for (const [start, position, stored, opens, hasBand] of [
+  ['last', 'side', 'bottom', 0, true],
+  ['last', 'bottom', undefined, 0, true],
+  ['last', 'bottom', 'side', 1, false],
+  ['open', 'side', 'hidden', 1, false],
+  ['open', 'bottom', 'side', 0, true],
+  ['closed', 'side', 'side', 0, false],
+  ['closed', 'bottom', 'bottom', 0, false],
+] as const) {
+  const name = `start ${start} at ${position}, with ${stored ?? 'no mode'} stored`
+  test(name, { options: { start, position } }, async ($, on) => {
+    const saved: string[] = []
+    on('store.*', (_, e, next) => {
+      if (next.is('store.set', e)) saved.push(e.key)
+      return next(e)
+    })
+    const { clock, runs } = world(on, START, 'Pt-br', stored ? { mode: stored } : {})
+    await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+    await clock.settle()
+    const band = await $.ui.mount(BAND)
+    expect(runs.filter(one => one === 'open').length).toBe(opens)
+    expect((await band.find({ key: 'expand' })) !== undefined).toBe(hasBand)
+    expect(saved).toEqual(['owned'])
+    await band.unmount()
+  })
+}
+
+for (const [position, opens, hasBand] of [
+  ['side', 1, false],
+  ['bottom', 0, true],
+] as const) {
+  test(`/stovecheck opens at ${position} after a closed start`, { options: { start: 'closed', position } }, async ($, on) => {
+    const { clock, runs } = world(on, START)
+    await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+    await clock.settle()
+    await $.command.run(typeCommand)
+    const band = await $.ui.mount(BAND)
+    expect(runs.filter(one => one === 'open').length).toBe(opens)
+    expect((await band.find({ key: 'expand' })) !== undefined).toBe(hasBand)
+    await band.unmount()
+  })
+}
+
 for (const [language, title, mine, hint, question] of [
   ['Pt-br', /^Stovecheck$/, /DESTA SESSION/, /parar serviço/, /Parar\?/],
   ['english', /^Stovecheck$/, /THIS SESSION/, /stop service/, /Stop\?/],
@@ -291,12 +341,7 @@ test('the list that /stovecheck prints is for display only', async ($, on) => {
   const { clock } = world(on, START)
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
   await clock.settle()
-  const answer = await $.command.run({
-    command: 'stovecheck',
-    args: '',
-    origin: { kind: 'composer' },
-    presentation: { isFullscreen: true, columns: 120 },
-  })
+  const answer = await $.command.run(typeCommand)
   expect(answer.text).toMatch(/python3/)
   expect(answer.isTextDisplayOnly).toBe(true)
 })
