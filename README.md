@@ -33,23 +33,23 @@ Requires macOS and Claude Code 2.1.287 or later.
 
 ## What it does
 
-- **This session** fills itself in. A service belongs to the session when its process descends from a shell that the session opened, or carries the session's ID in its environment.
+- **This session** fills itself in. A service belongs to the session when its process descends from a shell that the session opened, or carries the session's ID in its environment. Processes that Claude Code starts directly, such as MCP servers, do not count.
 - **Others** lists services you choose to follow, such as a shared database. Press `✎` to choose them and to give any service a nickname. Your choices apply to every session.
-- The dot is green while a service is up, yellow while it starts and red when it is down.
+- The dot is green while a service is up and red when it is down. In the panel it is yellow after you press `▶`, until the service is up.
 
 | Icon | Action |
 |---|---|
-| `↗` | Open `http://localhost:PORT` in the browser |
-| `⧉` | Copy the address |
-| `■` | Stop the service, after a confirmation |
+| `↗` | Open `http://localhost:PORT` in the browser; not shown for databases, caches and workers |
+| `⧉` | Copy `localhost:PORT` |
+| `■` | Stop a service of this session, after a confirmation |
 | `▶` | Start a stopped service again |
 | `✕` | Remove a stopped service from the list |
-| `↓` / `↑` | Move to a one-line band above the prompt / back to the panel |
+| `↓` / `↑` | Move to a band above the prompt, with the name on a separator line and the services below it / back to the panel |
 | `–` | Hide everything; `/stovecheck` brings it back |
 
-`/stovecheck` opens the panel. `/stovecheck bottom` and `/stovecheck hidden` pick the other modes.
+`/stovecheck` opens the panel and prints the list of services. `/stovecheck bottom` and `/stovecheck hidden` pick the other modes. The words the command suggests in Portuguese and Spanish work too.
 
-The interface is in English, Brazilian Portuguese and Spanish. It follows the language of Claude Code, then the system language. To change it, open `/config` and search for `stovecheck`.
+The interface is in English, Brazilian Portuguese and Spanish. It follows the language set in Claude Code or, when none is set, the `LC_ALL` or `LANG` variable. Any other language gives English. To change it, open `/config` and search for `stovecheck`.
 
 ## Examples
 
@@ -59,23 +59,26 @@ The interface is in English, Brazilian Portuguese and Spanish. It follows the la
 
 ## What it runs on your machine
 
-Stovecheck runs local commands with your user's permissions. It makes no network requests of its own and sends no data anywhere.
+Stovecheck runs local commands with your user's permissions. It makes no network requests of its own. The list that `/stovecheck` prints stays in the local transcript and is marked as display only, so it is left out of requests to the model. The exception: if you run the command while Claude is working, Claude Code may keep that text in its requests.
 
-- **Every 5 seconds, and after each Bash call:** `lsof` and `ps`, to list listening ports and processes. For each new service it also reads the working folder and one environment variable, `CLAUDE_CODE_SESSION_ID`. Other variables are discarded by the shell command before the mod sees them.
-- **Every 15 seconds:** `docker ps` and `docker inspect`, when Docker is installed and running.
+- **Every 5 seconds, and after each Bash call:** `lsof` and `ps`, to list listening ports and processes. For each new service it also reads the working folder and one environment variable, `CLAUDE_CODE_SESSION_ID`. Other variables are discarded by the shell command before the mod sees them. This goes on while the panel is hidden, but not in `claude -p`.
+- **About every 15 seconds, and on every scan during a `docker` command and for 60 seconds after it:** `docker ps` and `docker inspect`, when Docker is installed and running.
 - **Bash calls of the session:** the mod keeps the last 50 commands in memory, to know how to start a service again. They are not written to disk.
-- **Only when you press a button:** `open`, `kill` (SIGTERM, or SIGINT for Postgres, never SIGKILL), `docker stop`, `docker start`, or the service's original command through `nohup`.
+- **Only when you press a button:** `open`, `kill` (SIGTERM, or SIGINT for Postgres, never SIGKILL), `docker stop` (Docker itself forces the container to end if it does not stop in time), `docker start`, or the service's original command through `nohup`.
 
-Before it stops a process, the mod checks that the process ID still belongs to the same process. Before it repeats a command that does more than one thing, it shows the command and asks.
+Before it stops a process, the mod checks that the process ID still belongs to the same process. Before it repeats a command that does more than one thing, it shows the command and asks. A leading `cd FOLDER &&`, a redirection to a file and a final `&` do not count as another thing.
 
-It stores on disk, in the mod's own store: the services you follow, nicknames, the panel mode, and which processes belong to which session. The output of a service started with `▶` goes to a log file in the session's scratchpad folder, or in `/tmp`.
+It stores on disk, in the mod's own store: the services you follow, nicknames, the panel mode, and which processes and containers belong to which session. The output of a service started with `▶` goes to a log file in the session's scratchpad folder, or in `/tmp`. The [privacy policy](PRIVACY.md) has the details.
 
 ## Limits
 
 - A service started with `▶` keeps running after the session ends.
-- `▶` is missing when the original command is unknown or longer than 500 characters, and for services under Others.
-- A container counts as the session's when it starts during a `docker` command of that session, or within 60 seconds after it.
+- After `▶`, for about 30 seconds or until the service is up, the mod recognises it by kind and port, or by container name. The same goes for the other stopped services that the same command had started. A matching process counts as the session's, whoever started it.
+- `▶` is missing when the original command is unknown or longer than 500 characters, and for services under Others. Containers of the session do not need a known command.
+- A service that goes down less than 30 seconds after it started leaves the list, with no red dot and no `▶`.
+- A container counts as the session's when it starts while a command that mentions `docker` or `podman` runs in that session, or within 60 seconds after it, even if something else started it.
 - Workers without a port are recognised by name: Sidekiq, Solid Queue, and CSS or JavaScript watchers.
+- Shells, macOS processes and most programs inside an `.app` are not listed, even when they listen on a port.
 
 ## Troubleshooting
 
@@ -90,13 +93,7 @@ Questions and bugs: [open an issue](https://github.com/magnogouveia/stovecheck/i
 
 ## Development
 
-```
-claude --plugin-dir .
-claude plugin test .
-claude plugin validate .
-```
-
-To add a language, add its texts to `hooks/i18n.ts`, its code to `types/index.d.ts` and its option to `.claude-plugin/plugin.json`. Code, commits and issues are in English. When you change this README, update its translations.
+How to run it, test it and add a language: see [CONTRIBUTING.md](CONTRIBUTING.md). Changes by version: see the [changelog](CHANGELOG.md).
 
 ## License
 

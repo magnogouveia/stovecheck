@@ -25,7 +25,7 @@
     "language": {
       "type": "string",
       "title": "Language",
-      "description": "auto follows the Claude Code language, then the system language",
+      "description": "auto follows the language set in Claude Code or, when none is set, LC_ALL or LANG",
       "options": [
         "auto",
         "pt-BR",

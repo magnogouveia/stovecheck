@@ -33,23 +33,23 @@ Requiere macOS y Claude Code 2.1.287 o posterior.
 
 ## Qué hace
 
-- **De esta session** se completa sola. Un servicio es de la session cuando su proceso desciende de un shell que ella abrió, o lleva el ID de la session en su entorno.
+- **De esta session** se completa sola. Un servicio es de la session cuando su proceso desciende de un shell que ella abrió, o lleva el ID de la session en su entorno. Los procesos que Claude Code inicia directamente, como los servidores MCP, no cuentan.
 - **Otros** lista los servicios que eliges seguir, como una base de datos compartida. Usa `✎` para elegirlos y para dar un apodo a cualquier servicio. Tus elecciones valen para todas las sessions.
-- El punto es verde cuando el servicio está activo, amarillo mientras se inicia y rojo cuando está detenido.
+- El punto es verde cuando el servicio está activo y rojo cuando está detenido. En el panel, es amarillo después de `▶`, hasta que el servicio esté activo.
 
 | Icono | Acción |
 |---|---|
-| `↗` | Abre `http://localhost:PUERTO` en el navegador |
-| `⧉` | Copia la dirección |
-| `■` | Detiene el servicio, tras una confirmación |
+| `↗` | Abre `http://localhost:PUERTO` en el navegador; no aparece en bases de datos, cachés ni workers |
+| `⧉` | Copia `localhost:PUERTO` |
+| `■` | Detiene un servicio de esta session, tras una confirmación |
 | `▶` | Inicia de nuevo un servicio detenido |
 | `✕` | Quita de la lista un servicio detenido |
-| `↓` / `↑` | Mueve a una franja de una línea sobre el prompt / vuelve al panel |
+| `↓` / `↑` | Mueve a una franja sobre el prompt, con el nombre en una línea separadora y los servicios debajo de ella / vuelve al panel |
 | `–` | Oculta todo; `/stovecheck` lo muestra de nuevo |
 
-`/stovecheck` abre el panel. `/stovecheck bottom` y `/stovecheck hidden` eligen los otros modos.
+`/stovecheck` abre el panel e imprime la lista de servicios. `/stovecheck bottom` y `/stovecheck hidden` eligen los otros modos. Las palabras que el comando sugiere en portugués y español también funcionan.
 
-La interfaz está en inglés, portugués de Brasil y español. Sigue el idioma de Claude Code y, después, el del sistema. Para cambiarlo, abre `/config` y busca `stovecheck`.
+La interfaz está en inglés, portugués de Brasil y español. Sigue el idioma definido en Claude Code o, si no hay ninguno, la variable `LC_ALL` o `LANG`. Cualquier otro idioma da como resultado inglés. Para cambiarlo, abre `/config` y busca `stovecheck`.
 
 ## Ejemplos
 
@@ -59,23 +59,26 @@ La interfaz está en inglés, portugués de Brasil y español. Sigue el idioma d
 
 ## Qué ejecuta en tu máquina
 
-Stovecheck ejecuta comandos locales con los permisos de tu usuario. No hace solicitudes de red propias ni envía datos a ningún lugar.
+Stovecheck ejecuta comandos locales con los permisos de tu usuario. No hace solicitudes de red propias. La lista que imprime `/stovecheck` queda en el transcript local y se marca como solo para mostrar, por eso no entra en las solicitudes al modelo. La excepción: si ejecutas el comando mientras Claude trabaja, Claude Code puede mantener ese texto en las solicitudes.
 
-- **Cada 5 segundos, y después de cada llamada Bash:** `lsof` y `ps`, para listar puertos y procesos. Para cada servicio nuevo lee también la carpeta de trabajo y una variable de entorno, `CLAUDE_CODE_SESSION_ID`. El comando de shell descarta las demás variables antes de que el mod las vea.
-- **Cada 15 segundos:** `docker ps` y `docker inspect`, cuando Docker está instalado y activo.
+- **Cada 5 segundos, y después de cada llamada Bash:** `lsof` y `ps`, para listar puertos y procesos. Para cada servicio nuevo lee también la carpeta de trabajo y una variable de entorno, `CLAUDE_CODE_SESSION_ID`. El comando de shell descarta las demás variables antes de que el mod las vea. Esto continúa con el panel oculto, pero no ocurre en `claude -p`.
+- **Cada 15 segundos, aproximadamente, y en cada exploración durante un comando `docker` y hasta 60 segundos después:** `docker ps` y `docker inspect`, cuando Docker está instalado y activo.
 - **Llamadas Bash de la session:** el mod guarda en memoria los últimos 50 comandos, para saber cómo iniciar de nuevo un servicio. No se escriben en disco.
-- **Solo cuando pulsas un botón:** `open`, `kill` (SIGTERM, o SIGINT para Postgres, nunca SIGKILL), `docker stop`, `docker start`, o el comando original del servicio mediante `nohup`.
+- **Solo cuando pulsas un botón:** `open`, `kill` (SIGTERM, o SIGINT para Postgres, nunca SIGKILL), `docker stop` (el propio Docker fuerza el fin del contenedor si no se detiene a tiempo), `docker start`, o el comando original del servicio mediante `nohup`.
 
-Antes de detener un proceso, el mod comprueba que el ID siga siendo del mismo proceso. Antes de repetir un comando que hace más de una cosa, muestra el comando y pregunta.
+Antes de detener un proceso, el mod comprueba que el ID siga siendo del mismo proceso. Antes de repetir un comando que hace más de una cosa, muestra el comando y pregunta. Un `cd CARPETA &&` inicial, una redirección a un archivo y un `&` final no cuentan como otra cosa.
 
-Guarda en disco, en el almacenamiento del propio mod: los servicios que sigues, los apodos, el modo del panel y qué procesos son de cada session. La salida de un servicio iniciado con `▶` va a un archivo de log en la carpeta temporal de la session, o en `/tmp`.
+Guarda en disco, en el almacenamiento del propio mod: los servicios que sigues, los apodos, el modo del panel y qué procesos y contenedores son de cada session. La salida de un servicio iniciado con `▶` va a un archivo de log en la carpeta temporal de la session, o en `/tmp`. Los detalles están en la [política de privacidad](PRIVACY.md).
 
 ## Límites
 
 - Un servicio iniciado con `▶` sigue activo cuando termina la session.
-- `▶` no aparece cuando el comando original es desconocido o supera los 500 caracteres, ni en los servicios de Otros.
-- Un contenedor es de la session cuando se inicia durante un comando `docker` de ella, o hasta 60 segundos después.
+- Después de `▶`, durante unos 30 segundos o hasta que el servicio esté activo, el mod lo reconoce por el tipo y el puerto, o por el nombre del contenedor. Lo mismo vale para los otros servicios detenidos que el mismo comando había iniciado. Un proceso que coincida cuenta como de la session, sin importar quién lo inició.
+- `▶` no aparece cuando el comando original es desconocido o supera los 500 caracteres, ni en los servicios de Otros. Los contenedores de la session no necesitan un comando conocido.
+- Un servicio que se cae menos de 30 segundos después de iniciarse sale de la lista, sin punto rojo y sin `▶`.
+- Un contenedor cuenta como de la session cuando se inicia durante un comando de ella que menciona `docker` o `podman`, o hasta 60 segundos después, aunque lo haya iniciado otro origen.
 - Los workers sin puerto se reconocen por su nombre: Sidekiq, Solid Queue y watchers de CSS o JavaScript.
+- Los shells, los procesos de macOS y la mayoría de los programas dentro de un `.app` no se listan, aunque escuchen en un puerto.
 
 ## Solución de problemas
 
@@ -90,13 +93,7 @@ Preguntas y errores: [abre una issue](https://github.com/magnogouveia/stovecheck
 
 ## Desarrollo
 
-```
-claude --plugin-dir .
-claude plugin test .
-claude plugin validate .
-```
-
-Para añadir un idioma, agrega los textos en `hooks/i18n.ts`, el código en `types/index.d.ts` y la opción en `.claude-plugin/plugin.json`. El código, los commits y las issues van en inglés. El [README en inglés](README.md) es la referencia.
+Cómo ejecutarlo, probarlo y añadir un idioma: consulta [CONTRIBUTING.md](CONTRIBUTING.md). Cambios por versión: consulta el [changelog](CHANGELOG.md). Ambos están en inglés, y el [README en inglés](README.md) es la referencia.
 
 ## Licencia
 
