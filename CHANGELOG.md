@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- The panel, the band and the list that `/stovecheck` prints show an icon in place of the kind of service, such as 🐍 for Python. A kind without an icon still shows its name.
+
 ## [0.2.0] - 2026-12-17
 
 ### Added

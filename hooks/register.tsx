@@ -8,6 +8,7 @@ import {
   aliasKey,
   applyAliases,
   buildServices,
+  displayLabel,
   findCandidates,
   findLaunch,
   isOwnedProcess,
@@ -399,7 +400,7 @@ const chooseMode = async ($: EngineInterface, next: Mode): Promise<void> => {
 }
 
 const describeService = (t: Texts, one: Service): string =>
-  `${one.isUp ? '●' : '○'} ${one.label}  ${where(t, one)}  ${one.isUp ? one.uptime : t.down}`
+  `${one.isUp ? '●' : '○'} ${displayLabel(one)}  ${where(t, one)}  ${one.isUp ? one.uptime : t.down}`
 
 const detectLanguage = async ($: EngineInterface, option: unknown): Promise<Texts> => {
   const setting = await $.settings.read({ key: 'language' })
@@ -549,7 +550,7 @@ export const register: Register = (on, options) => {
       <Box flexDirection="column">
         <Box flexDirection="row" justifyContent="space-between" gap={1}>
           <Text wrap="truncate" dimColor={!one.isUp}>
-            <Text color={dotColor(one)}>{one.isUp ? '●' : '○'}</Text> {one.label}
+            <Text color={dotColor(one)}>{one.isUp ? '●' : '○'}</Text> {displayLabel(one)}
           </Text>
           <Box flexDirection="row" flexShrink={0}>
             <Text dimColor>
@@ -629,7 +630,7 @@ export const register: Register = (on, options) => {
                 <Box flexDirection="row" justifyContent="space-between" gap={1}>
                   <Button key={`pick ${one.key}`} plain onPress={() => toggle($, one)}>
                     {pickedKeys.has(one.key) ? '[x]' : '[ ]'}{' '}
-                    {cut(one.label, e.props.bodyColumns - place.length - 9)} <Text dimColor>{place}</Text>
+                    {cut(displayLabel(one), e.props.bodyColumns - place.length - 9)} <Text dimColor>{place}</Text>
                   </Button>
                   {drawActions(table, t, `escolha ${at}`, [renameAction(one)])}
                 </Box>
@@ -665,7 +666,7 @@ export const register: Register = (on, options) => {
               {all.map(one => (
                 <Text dimColor={!one.isUp}>
                   <Text color={one.isUp ? 'success' : 'error'}>{one.isUp ? '●' : '○'}</Text>{' '}
-                  {one.label} <Text dimColor>{where(t, one)}</Text>
+                  {displayLabel(one)} <Text dimColor>{where(t, one)}</Text>
                   {'   '}
                 </Text>
               ))}

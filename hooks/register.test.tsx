@@ -157,7 +157,7 @@ test('switches between side, bottom and hidden, and keeps the choice', async ($,
   await pane.press({ key: 'mode bottom' })
   expect(runs.at(-1)).toBe('close')
   const band = await $.ui.mount(BAND)
-  expect(await band.find({ type: 'Text', text: /python3 :8123/ })).toBeDefined()
+  expect(await band.find({ type: 'Text', text: /🐍 python3 :8123/ })).toBeDefined()
   expect(await band.find({ type: 'Text', text: /^── Stovecheck ─{106}$/ })).toBeDefined()
 
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })

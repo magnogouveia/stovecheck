@@ -8,11 +8,11 @@
 Stovecheck                   ↓ –
 
 DE ESTA SESSION
-● storefront · puma  :3000 ↗ ⧉ ■
-○ reports · postgres :5433   ▶ ✕
+● 💎 storefront      :3000 ↗ ⧉ ■
+○ 🐘 reports         :5433   ▶ ✕
 
 OTROS                          ✎
-● base principal     :5432     ⧉
+● 🐘 base principal  :5432     ⧉
 ```
 
 ## Instalación
@@ -36,6 +36,7 @@ Requiere macOS y Claude Code 2.1.287 o posterior.
 - **De esta session** se completa sola. Un servicio es de la session cuando su proceso desciende de un shell que ella abrió, o lleva el ID de la session en su entorno. Los procesos que Claude Code inicia directamente, como los servidores MCP, no cuentan.
 - **Otros** lista los servicios que eliges seguir, como una base de datos compartida. Usa `✎` para elegirlos y para dar un apodo a cualquier servicio. Tus elecciones valen para todas las sessions.
 - El punto es verde cuando el servicio está activo y rojo cuando está detenido. En el panel, es amarillo después de `▶`, hasta que el servicio esté activo.
+- Un icono muestra el tipo de servicio: 🐍 Python, 💎 Puma y Ruby, 🐘 Postgres, 🐬 MySQL, 🍃 MongoDB, 🐳 Docker, ⚡ Vite, 🥟 Bun, 🦕 Deno, ☕ Java. Los demás tipos aparecen por su nombre, como `cache · redis`.
 
 | Icono | Acción |
 |---|---|

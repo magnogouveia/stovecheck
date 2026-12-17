@@ -268,6 +268,28 @@ export const applyAliases = (
     return { ...one, defaultLabel, label: aliases[aliasKey(one)] ?? defaultLabel }
   })
 
+const ICONS: Readonly<Record<string, string>> = {
+  python: '🐍',
+  puma: '💎',
+  ruby: '💎',
+  postgres: '🐘',
+  mysql: '🐬',
+  mongodb: '🍃',
+  docker: '🐳',
+  vite: '⚡',
+  bun: '🥟',
+  deno: '🦕',
+  java: '☕',
+}
+
+export const displayLabel = (one: Service): string => {
+  const icon = ICONS[one.kind.replace(/^python[\d.]+$/, 'python')]
+  if (!icon) return one.label
+  const suffix = ` · ${one.kind}`
+  const isDefault = one.label === one.defaultLabel && one.label.endsWith(suffix)
+  return `${icon} ${isDefault ? one.label.slice(0, -suffix.length) : one.label}`
+}
+
 const MAX_COMMAND = 500
 
 export const launchCommand = (snap: Snapshot, pid: number): string | undefined => {

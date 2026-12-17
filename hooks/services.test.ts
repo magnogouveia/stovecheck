@@ -4,6 +4,7 @@ import {
   aliasKey,
   applyAliases,
   buildServices,
+  displayLabel,
   findCandidates,
   isOwnedProcess,
   isPlainCommand,
@@ -158,6 +159,16 @@ n/
     expect(service(78561).label).toBe('reports · postgres')
     expect(service(24094).label).toBe('postgres')
     expect(details.get(78561)?.session).toBe('00000000-0000-4000-8000-000000000001')
+  })
+
+  test('an icon replaces the kind, and a kind without one keeps its name', () => {
+    const named = (kind: string, label: string, defaultLabel = label) =>
+      displayLabel({ ...service(84998), kind, label, defaultLabel })
+    expect(displayLabel(service(84998))).toBe('💎 feat-login')
+    expect(displayLabel(service(24094))).toBe('🐘 postgres')
+    expect(named('python3.15', 'demo · python3.15')).toBe('🐍 demo')
+    expect(named('puma', 'api', 'shop · puma')).toBe('💎 api')
+    expect(named('redis', 'cache · redis')).toBe('cache · redis')
   })
 
   test('the key does not depend on the PID', () => {

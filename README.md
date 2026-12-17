@@ -8,11 +8,11 @@
 Stovecheck                   ↓ –
 
 THIS SESSION
-● storefront · puma  :3000 ↗ ⧉ ■
-○ reports · postgres :5433   ▶ ✕
+● 💎 storefront      :3000 ↗ ⧉ ■
+○ 🐘 reports         :5433   ▶ ✕
 
 OTHERS                         ✎
-● main database      :5432     ⧉
+● 🐘 main database   :5432     ⧉
 ```
 
 ## Install
@@ -36,6 +36,7 @@ Requires macOS and Claude Code 2.1.287 or later.
 - **This session** fills itself in. A service belongs to the session when its process descends from a shell that the session opened, or carries the session's ID in its environment. Processes that Claude Code starts directly, such as MCP servers, do not count.
 - **Others** lists services you choose to follow, such as a shared database. Press `✎` to choose them and to give any service a nickname. Your choices apply to every session.
 - The dot is green while a service is up and red when it is down. In the panel it is yellow after you press `▶`, until the service is up.
+- An icon shows the kind of service: 🐍 Python, 💎 Puma and Ruby, 🐘 Postgres, 🐬 MySQL, 🍃 MongoDB, 🐳 Docker, ⚡ Vite, 🥟 Bun, 🦕 Deno, ☕ Java. Any other kind is shown by name, such as `cache · redis`.
 
 | Icon | Action |
 |---|---|
